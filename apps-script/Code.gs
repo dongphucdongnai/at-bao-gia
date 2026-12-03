@@ -21,7 +21,7 @@ function doPost(e) {
 }
 
 function handle_(p) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = SpreadsheetApp.openById('1mHzoEUhvV_CMgR6XwR-WPbzT_mSOMbXBKDwjQkNSQpg');
   var settings = readSettings_(ss);
   if (!p.key || String(p.key).trim() !== String(settings.MaTruyCap).trim()) {
     return out_({ ok: false, error: 'Sai mã truy cập' });
