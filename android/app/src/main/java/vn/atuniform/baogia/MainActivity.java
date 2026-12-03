@@ -3,6 +3,14 @@ package vn.atuniform.baogia;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ClipData;
+import android.content.ContentValues;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Base64;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
@@ -70,6 +78,53 @@ public class MainActivity extends Activity {
     }
 
     private class Bridge {
+
+        /** Lưu ảnh PNG (base64) vào thư mục Ảnh/AT Bao Gia; trả về Uri hoặc null. */
+        private Uri writeImage(String b64, String name) {
+            try {
+                byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+                if (Build.VERSION.SDK_INT >= 29) {
+                    ContentValues v = new ContentValues();
+                    v.put(MediaStore.Images.Media.DISPLAY_NAME, name);
+                    v.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
+                    v.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/AT Bao Gia");
+                    Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+                    if (uri == null) return null;
+                    try (OutputStream os = getContentResolver().openOutputStream(uri)) { os.write(bytes); }
+                    return uri;
+                } else {
+                    File dir = getExternalFilesDir(Environment.DIRECTORY_PICTURES);
+                    File f = new File(dir, name);
+                    try (FileOutputStream os = new FileOutputStream(f)) { os.write(bytes); }
+                    return Uri.fromFile(f);
+                }
+            } catch (Exception e) {
+                return null;
+            }
+        }
+
+        @JavascriptInterface
+        public void saveImage(String b64, String name) {
+            Uri u = writeImage(b64, name);
+            runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                u != null ? "Đã lưu ảnh vào Ảnh/AT Bao Gia" : "Không lưu được ảnh", Toast.LENGTH_LONG).show());
+        }
+
+        @JavascriptInterface
+        public void shareImage(String b64, String name) {
+            Uri u = writeImage(b64, name);
+            runOnUiThread(() -> {
+                if (u == null || Build.VERSION.SDK_INT < 29) {
+                    Toast.makeText(MainActivity.this, u != null ? "Đã lưu ảnh, mở Zalo và gửi ảnh vừa lưu" : "Không tạo được ảnh", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                Intent i = new Intent(Intent.ACTION_SEND);
+                i.setType("image/png");
+                i.putExtra(Intent.EXTRA_STREAM, u);
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivity(Intent.createChooser(i, "Gửi ảnh báo giá"));
+            });
+        }
         @JavascriptInterface
         public void share(String text) {
             Intent i = new Intent(Intent.ACTION_SEND);

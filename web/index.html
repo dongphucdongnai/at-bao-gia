@@ -192,14 +192,21 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .slip .total td{font-weight:800;font-size:16px;border-bottom:0}
 .slip .total td.r{color:var(--coral)}
 .slip .foot{font-size:13px;color:#5d6372;margin-top:10px}
+.imgbox{margin-top:14px;border:1px solid var(--line);border-radius:14px;padding:12px}
+.imgbox img{display:block;width:100%;max-width:540px;margin:0 auto;border:1px solid var(--line);border-radius:8px}
+@media print{body *{visibility:hidden!important}#slipImg,#slipImg *{visibility:visible!important}#slipImg{position:fixed;inset:0;margin:0 auto;width:100%;max-width:none;border:0}}
 .empty{padding:28px 16px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:14px}
 </style>
 <section class="tab" id="t-phieu">
   <h2>Phiếu báo giá</h2>
   <div id="slipWrap"><div class="empty">Chưa có báo giá. Tính giá ở tab "Tính giá" rồi bấm "Lưu và xem phiếu báo giá".</div></div>
-  <div class="btns" id="slipBtns" hidden><button class="btn" id="shareQ" type="button">Gửi cho khách (Zalo…)</button><button class="btn ghost" id="copyQ" type="button">Sao chép nội dung</button></div>
-  <p class="note">Phiếu chỉ ghi giá bán, không có giá vốn hay lợi nhuận. Muốn gửi dạng ảnh thì chụp màn hình phiếu.</p>
+  <div class="btns" id="slipBtns" hidden><button class="btn" id="shareQ" type="button">Gửi cho khách (Zalo…)</button><button class="btn ghost" id="printQ" type="button">In báo giá (ảnh)</button></div>
+  <p class="note">Phiếu chỉ ghi giá bán, không có giá vốn hay lợi nhuận. "Gửi cho khách" gửi nội dung chữ; "In báo giá" tạo ảnh phiếu để lưu, gửi Zalo hoặc in.</p>
   <div id="copyMsg"></div>
+  <div class="imgbox" id="imgBox" hidden>
+    <img id="slipImg" alt="Ảnh phiếu báo giá">
+    <div class="btns"><button class="btn" id="imgShare" type="button">Gửi ảnh (Zalo…)</button><button class="btn ghost" id="imgSave" type="button">Lưu ảnh</button><button class="btn ghost" id="imgPrint" type="button">In</button></div>
+  </div>
 </section>
 
 <style>
@@ -536,14 +543,100 @@ $("shareQ").addEventListener("click", async () => {
   const text = slipText(current);
   if (window.AndroidApp && window.AndroidApp.share) { window.AndroidApp.share(text); return; }
   try { if (navigator.share) { await navigator.share({ title: "Báo giá " + current.id, text }); return; } } catch (e) { if (e.name === "AbortError") return; }
-  try { await navigator.clipboard.writeText(text); $("copyMsg").innerHTML = '<div class="msg ok">Đã sao chép. Mở Zalo và dán vào tin nhắn.</div>'; } catch { $("copyMsg").innerHTML = '<div class="msg bad">Máy không cho chia sẻ tự động. Bấm "Sao chép nội dung".</div>'; }
+  try { await navigator.clipboard.writeText(text); $("copyMsg").innerHTML = '<div class="msg ok">Đã sao chép. Mở Zalo và dán vào tin nhắn.</div>'; } catch { $("copyMsg").innerHTML = '<div class="msg bad">Máy không cho chia sẻ tự động. Bấm "In báo giá (ảnh)" để gửi dạng ảnh.</div>'; }
 });
-$("copyQ").addEventListener("click", async () => {
+/* ---------- ảnh phiếu báo giá ---------- */
+let logoImg = null;
+function loadLogo() { return new Promise(res => { if (logoImg) return res(logoImg); const i = new Image(); i.onload = () => { logoImg = i; res(i); }; i.onerror = () => res(null); i.src = "icon-192.png"; }); }
+function wrap(ctx, text, maxW) {
+  const words = String(text || "").split(/\s+/), out = []; let line = "";
+  words.forEach(w => { const t = line ? line + " " + w : w; if (ctx.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; });
+  if (line) out.push(line); return out;
+}
+async function slipImage(q) {
+  const W = 1080, P = 64, F = '"Be Vietnam Pro", system-ui, "Segoe UI", Roboto, sans-serif';
+  const blue = "#1b4f91", ink = "#15171c", mute = "#5d6372", line = "#e3e6ee", coral = "#e8492a";
+  const c = document.createElement("canvas"); c.width = W; c.height = 2400;
+  const x = c.getContext("2d");
+  try { await document.fonts.ready; } catch {}
+  const logo = await loadLogo();
+  x.fillStyle = "#fff"; x.fillRect(0, 0, W, c.height);
+  x.fillStyle = blue; x.fillRect(0, 0, W, 14);
+  let y = 64;
+  if (logo) x.drawImage(logo, P, y, 120, 120);
+  const cx = P + 148, cw = W - cx - P;
+  x.fillStyle = ink; x.font = "800 34px " + F;
+  let yy = y + 34;
+  wrap(x, S("TenCongTy") || "AT UNIFORM", cw).forEach(l => { x.fillText(l, cx, yy); yy += 42; });
+  x.font = "400 26px " + F; x.fillStyle = mute;
+  [("MST: " + (S("MST") || "")), S("DiaChi") || "", "Hotline: " + (S("Hotline") || "") + (S("Website") ? "  ·  " + S("Website") : "")].forEach(t => wrap(x, t, cw).forEach(l => { x.fillText(l, cx, yy); yy += 34; }));
+  y = Math.max(y + 140, yy + 10);
+  x.fillStyle = blue; x.fillRect(P, y, W - 2 * P, 5); y += 70;
+  x.fillStyle = ink; x.font = "800 64px " + F; x.fillText("BÁO GIÁ", P, y); y += 50;
+  x.font = "400 28px " + F; x.fillStyle = mute;
+  x.fillText("Số: " + q.id + "   ·   Ngày " + q.ngay + (q.nguoiLap ? "   ·   Người lập: " + q.nguoiLap : ""), P, y); y += 52;
+  x.fillStyle = ink; x.font = "400 30px " + F; x.fillText("Kính gửi:", P, y);
+  x.font = "700 30px " + F; wrap(x, (q.khach || "Quý khách") + (q.sdt ? "  ·  " + q.sdt : ""), W - 2 * P - 150).forEach((l, i) => { x.fillText(l, P + 150, y); y += 40; });
+  y += 24;
+  const cols = [P, W - P - 520, W - P - 290, W - P];
+  x.font = "500 26px " + F; x.fillStyle = mute;
+  x.fillText("Sản phẩm", cols[0], y); x.textAlign = "right"; x.fillText("SL", cols[1] + 60, y); x.fillText("Đơn giá (đ)", cols[2] + 40, y); x.fillText("Thành tiền (đ)", cols[3], y); x.textAlign = "left";
+  y += 18; x.fillStyle = line; x.fillRect(P, y, W - 2 * P, 2); y += 46;
+  const nameW = cols[1] - P - 20;
+  x.fillStyle = ink; x.font = "700 32px " + F;
+  const nl = wrap(x, q.sanPham, nameW);
+  x.textAlign = "right"; x.font = "500 32px " + F;
+  x.fillText(fmt(q.sl), cols[1] + 60, y); x.fillText(fmt(q.giaBanVat), cols[2] + 40, y); x.fillText(fmt(q.tongVat), cols[3], y);
+  x.textAlign = "left"; x.font = "700 32px " + F;
+  nl.forEach(l => { x.fillText(l, P, y); y += 42; });
+  x.font = "400 26px " + F; x.fillStyle = mute;
+  wrap(x, "Vải " + q.loai + " · màu " + q.mau, nameW).forEach(l => { x.fillText(l, P, y); y += 34; });
+  y += 14; x.fillStyle = line; x.fillRect(P, y, W - 2 * P, 2); y += 64;
+  x.fillStyle = ink; x.font = "800 34px " + F; x.fillText("Tổng cộng (đã gồm VAT " + fmt(q.vat) + "%)", P, y);
+  x.textAlign = "right"; x.fillStyle = coral; x.font = "800 44px " + F; x.fillText(fmt(q.tongVat) + " đ", W - P, y); x.textAlign = "left";
+  y += 56; x.fillStyle = mute; x.font = "400 26px " + F;
+  x.fillText("Đơn giá chưa VAT: " + fmt(q.giaBan) + " đ/SP", P, y); y += 52;
+  if (q.ghiChu) { x.fillStyle = ink; x.font = "400 28px " + F; wrap(x, q.ghiChu, W - 2 * P).forEach(l => { x.fillText(l, P, y); y += 38; }); y += 10; }
+  y += 30; x.fillStyle = blue; x.fillRect(0, y, W, 6); y += 6;
+  const out = document.createElement("canvas"); out.width = W; out.height = y;
+  out.getContext("2d").drawImage(c, 0, 0);
+  return out;
+}
+let slipCanvas = null;
+$("printQ").addEventListener("click", async () => {
   if (!current) return;
-  if (window.AndroidApp && window.AndroidApp.copy) { window.AndroidApp.copy(slipText(current)); $("copyMsg").innerHTML = '<div class="msg ok">Đã sao chép. Dán vào Zalo hoặc tin nhắn.</div>'; return; }
-  try { await navigator.clipboard.writeText(slipText(current)); $("copyMsg").innerHTML = '<div class="msg ok">Đã sao chép. Dán vào Zalo hoặc tin nhắn.</div>'; }
-  catch { $("copyMsg").innerHTML = '<div class="msg bad">Không sao chép được trên máy này.</div>'; }
+  $("printQ").disabled = true;
+  try {
+    slipCanvas = await slipImage(current);
+    $("slipImg").src = slipCanvas.toDataURL("image/png");
+    $("imgBox").hidden = false;
+    $("imgPrint").hidden = !!window.AndroidApp;
+    $("imgBox").scrollIntoView({ behavior: "smooth", block: "start" });
+    $("copyMsg").innerHTML = "";
+  } catch (e) { $("copyMsg").innerHTML = '<div class="msg bad">Không tạo được ảnh: ' + esc(e.message) + "</div>"; }
+  finally { $("printQ").disabled = false; }
 });
+const imgName = () => "Bao-gia-" + current.id + ".png";
+$("imgSave").addEventListener("click", () => {
+  if (!slipCanvas) return;
+  const data = slipCanvas.toDataURL("image/png");
+  if (window.AndroidApp && window.AndroidApp.saveImage) { window.AndroidApp.saveImage(data.split(",")[1], imgName()); return; }
+  const a = document.createElement("a"); a.href = data; a.download = imgName(); document.body.appendChild(a); a.click(); a.remove();
+  $("copyMsg").innerHTML = '<div class="msg ok">Đã lưu ảnh ' + esc(imgName()) + " vào thư mục Tải xuống.</div>";
+});
+$("imgShare").addEventListener("click", async () => {
+  if (!slipCanvas) return;
+  const data = slipCanvas.toDataURL("image/png");
+  if (window.AndroidApp && window.AndroidApp.shareImage) { window.AndroidApp.shareImage(data.split(",")[1], imgName()); return; }
+  try {
+    const blob = await new Promise(r => slipCanvas.toBlob(r, "image/png"));
+    const file = new File([blob], imgName(), { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "Báo giá " + current.id }); return; }
+  } catch (e) { if (e.name === "AbortError") return; }
+  $("imgSave").click();
+  $("copyMsg").innerHTML = '<div class="msg ok">Máy này không gửi ảnh trực tiếp được. Đã lưu ảnh vào Tải xuống, mở Zalo và gửi ảnh đó.</div>';
+});
+$("imgPrint").addEventListener("click", () => { try { window.print(); } catch {} });
 $("qsSearch").addEventListener("input", renderQuotes);
 $("qsList").addEventListener("click", async e => {
   const o = e.target.closest("[data-open]"), d = e.target.closest("[data-dup]"), x = e.target.closest("[data-delq]");
