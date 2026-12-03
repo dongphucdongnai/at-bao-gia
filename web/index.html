@@ -57,7 +57,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .msg.ok{background:color-mix(in srgb,var(--ok) 12%,var(--bg));color:var(--ok)}
 </style>
 <header class="top">
-  <img src="icon-192.png" alt="" width="36" height="36" style="border-radius:50%;flex:none">
+  <img src="icon-192.png" alt="" width="36" height="36" style="border-radius:8px;flex:none">
   <h1>AT Báo Giá<small id="who">Nội bộ AT Uniform</small></h1>
   <button class="sync" id="syncBtn" type="button">Cập nhật</button>
 </header>
@@ -181,7 +181,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 <style>
 .slip{border:1px solid var(--line);border-radius:14px;padding:18px;background:#fff;color:#15171c}
 .slip .hd{display:flex;gap:12px;align-items:flex-start;border-bottom:3px solid var(--blue);padding-bottom:12px}
-.slip .logo{width:56px;height:56px;border-radius:50%;flex:none}
+.slip .logo{width:56px;height:56px;border-radius:10px;flex:none}
 .slip .co{font-size:13px;line-height:1.45}.slip .co b{font-size:15px}
 .slip h4{font-size:22px;margin:14px 0 2px;font-weight:800}
 .slip .meta{font-size:14px;color:#5d6372}
@@ -229,7 +229,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 <style>
 .setup{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 24px) 20px 24px}
 .setup .in{max-width:460px;margin:0 auto}
-.setup .mark{width:72px;height:72px;border-radius:50%;display:block;margin-bottom:16px}
+.setup .mark{width:72px;height:72px;border-radius:14px;display:block;margin-bottom:16px}
 .setup h2{font-size:28px}
 </style>
 <div class="setup" id="setup" hidden>
@@ -563,7 +563,7 @@ async function slipImage(q) {
   x.fillStyle = "#fff"; x.fillRect(0, 0, W, c.height);
   x.fillStyle = blue; x.fillRect(0, 0, W, 14);
   let y = 64;
-  if (logo) x.drawImage(logo, P, y, 120, 120);
+  if (logo) { x.save(); x.beginPath(); if (x.roundRect) x.roundRect(P, y, 120, 120, 18); else x.rect(P, y, 120, 120); x.clip(); x.drawImage(logo, P, y, 120, 120); x.restore(); }
   const cx = P + 148, cw = W - cx - P;
   x.fillStyle = ink; x.font = "800 34px " + F;
   let yy = y + 34;
