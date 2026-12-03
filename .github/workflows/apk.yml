@@ -1,0 +1,41 @@
+name: Build file APK Android
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', 'web/**', '.github/workflows/apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      KS: ${{ secrets.KEYSTORE_BASE64 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - name: Chép app web vào APK (dùng khi mất mạng)
+        run: mkdir -p android/app/src/main/assets/www && cp -r web/* android/app/src/main/assets/www/
+      - name: Khoá ký APK (giữ cố định để cài đè bản mới)
+        if: ${{ env.KS != '' }}
+        run: echo "$KS" | base64 -d > $RUNNER_TEMP/at.jks && echo "KEYSTORE_FILE=$RUNNER_TEMP/at.jks" >> $GITHUB_ENV
+      - name: Build APK
+        working-directory: android
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          REPO="${{ github.event.repository.name }}"
+          gradle assembleRelease -PappUrl="https://$OWNER.github.io/$REPO/"
+          cp app/build/outputs/apk/release/app-release.apk ../AT-Bao-Gia.apk
+      - name: Đăng file APK (mục Releases)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.run_number }}
+          name: AT Báo Giá – bản ${{ github.run_number }}
+          files: AT-Bao-Gia.apk
+          make_latest: true
