@@ -576,7 +576,7 @@ $("who").addEventListener("click", () => { $("sUrl").value = cfg.url || DEFAULT_
 /* ---------- start ---------- */
 if ("serviceWorker" in navigator && location.protocol === "https:") { navigator.serviceWorker.register("sw.js").catch(() => {}); }
 if (!cfg.url && DEFAULT_URL) cfg.url = DEFAULT_URL;
-if (DEFAULT_URL) { $("sUrl").closest(".in").querySelector('label[for="sUrl"]').hidden = true; $("sUrl").hidden = true; }
+if (DEFAULT_URL) { $("sUrl").closest(".in").querySelector('label[for="sUrl"]').style.display = "none"; $("sUrl").style.display = "none"; }
 if (!cfg.key || !cfg.url) { $("sUrl").value = cfg.url || DEFAULT_URL; $("setup").hidden = false; }
 else { renderAll(); loadData(false); }
 }
